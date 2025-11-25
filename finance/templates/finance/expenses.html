@@ -20,17 +20,17 @@
         <div class="stats-grid">
             <div class="stat-item">
                 <span class="stat-label">Daily Average</span>
-                <span class="stat-value">mad{{ daily_expenses|floatformat:2|default:"0.00" }}</span>
+                <span class="stat-value">{{ daily_expenses|floatformat:2|default:"0.00" }}</span>
                 <p class="stat-note">Today's Total</p>
             </div>
             <div class="stat-item">
                 <span class="stat-label">Weekly Total</span>
-                <span class="stat-value">mad{{ weekly_expenses|floatformat:2|default:"0.00" }}</span>
+                <span class="stat-value">{{ weekly_expenses|floatformat:2|default:"0.00" }}</span>
                 <p class="stat-note">Last 7 Days</p>
             </div>
             <div class="stat-item">
                 <span class="stat-label">Monthly Total</span>
-                <span class="stat-value">mad{{ monthly_expenses|floatformat:2|default:"0.00" }}</span>
+                <span class="stat-value">{{ monthly_expenses|floatformat:2|default:"0.00" }}</span>
                 <p class="stat-note">Current Month</p>
             </div>
         </div>
@@ -47,7 +47,7 @@
                 {% for item in category_breakdown_list %}
                     <li class="breakdown-item">
                         <span class="breakdown-label">{{ item.label }}</span>
-                        <span class="breakdown-value">mad{{ item.amount|floatformat:2 }}</span>
+                        <span class="breakdown-value">{{ item.amount|floatformat:2 }}</span>
                     </li>
                 {% endfor %}
             </ul>
@@ -84,7 +84,7 @@
                             <td>{{ transaction.classification }}</td> 
                             <td>{{ transaction.description|default:"-" }}</td>
                             <td class="amount negative">
-                                - mad{{ transaction.amount|floatformat:2 }}
+                                - {{ transaction.amount|floatformat:2 }}
                             </td>
                             <td>
                                 <form method="post" style="display: inline;" onsubmit="return confirm('Delete this expense?');">
@@ -108,7 +108,7 @@
                             <td>{{ transaction.classification }}</td> 
                             <td>{{ transaction.description|default:"-" }}</td>
                             <td class="amount positive">
-                                + mad{{ transaction.amount|floatformat:2 }}
+                                + {{ transaction.amount|floatformat:2 }}
                             </td>
                             <td>
                                 <form method="post" style="display: inline;" onsubmit="return confirm('Delete this income record?');">

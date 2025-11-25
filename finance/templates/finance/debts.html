@@ -14,14 +14,14 @@
             <h3>Net Debt Position (Pending)</h3>
         </div>
         <div class="net-debt-amount">
-            <span class="currency-symbol">mad</span>
+            <span class="currency-symbol"></span>
             <span class="amount-value">{{ net_debt_absolute|floatformat:2 }}</span> 
         </div>
         <p class="net-debt-message">
             {% if net_debt > 0 %}
-                You are currently a **Net Debtor**. You owe mad{{ net_debt_absolute|floatformat:0 }} more than you are owed.
+                You are currently a **Net Debtor**. You owe {{ net_debt_absolute|floatformat:0 }} more than you are owed.
             {% elif net_debt < 0 %}
-                You are currently a **Net Creditor**. You are owed mad{{ net_debt_absolute|floatformat:0 }} more than you owe.
+                You are currently a **Net Creditor**. You are owed {{ net_debt_absolute|floatformat:0 }} more than you owe.
             {% else %}
                 Your pending debts are perfectly balanced!
             {% endif %}
@@ -39,7 +39,7 @@
                     {% for creditor in top_creditors %}
                     <li>
                         <span>{{ forloop.counter }}. {{ creditor.person }}</span>
-                        <span class="amount-negative">mad{{ creditor.amount|floatformat:0 }}</span>
+                        <span class="amount-negative">{{ creditor.amount|floatformat:0 }}</span>
                     </li>
                     {% empty %}
                     <li class="empty-rank">No pending creditors.</li>
@@ -52,7 +52,7 @@
                     {% for debtor in top_debtors %}
                     <li>
                         <span>{{ forloop.counter }}. {{ debtor.person }}</span>
-                        <span class="amount-positive">mad{{ debtor.amount|floatformat:0 }}</span>
+                        <span class="amount-positive">{{ debtor.amount|floatformat:0 }}</span>
                     </li>
                     {% empty %}
                     <li class="empty-rank">No pending debtors.</li>
@@ -92,7 +92,7 @@
                             
                             <div class="debt-summary-line">
                                 <span>Amount:</span>
-                                <span class="debt-amount-sm">mad{{ debt.amount|floatformat:0 }}</span>
+                                <span class="debt-amount-sm">{{ debt.amount|floatformat:0 }}</span>
                             </div>
                             
                             <div class="deadline-actions">
@@ -133,7 +133,7 @@
                 <div class="debt-item {% if debt.is_overdue %}overdue-alert{% endif %}">
                     <div class="debt-header">
                         <span class="debt-person"><i class="fas fa-user-tag"></i> {{ debt.person }}</span>
-                        <span class="debt-amount">mad{{ debt.amount|floatformat:2 }}</span>
+                        <span class="debt-amount">{{ debt.amount|floatformat:2 }}</span>
                     </div>
                     {% if debt.is_overdue %}
                     <div class="notification-banner overdue-banner">
@@ -172,7 +172,7 @@
                 <div class="debt-item {% if debt.is_overdue %}overdue-alert{% endif %}">
                     <div class="debt-header">
                         <span class="debt-person"><i class="fas fa-user-tag"></i> {{ debt.person }}</span>
-                        <span class="debt-amount">mad{{ debt.amount|floatformat:2 }}</span>
+                        <span class="debt-amount">{{ debt.amount|floatformat:2 }}</span>
                     </div>
                     {% if debt.is_overdue %}
                     <div class="notification-banner overdue-banner">
