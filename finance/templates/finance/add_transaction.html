@@ -1,0 +1,255 @@
+{% extends 'finance/base.html' %}
+{% load finance_filters %}
+
+{% block title %}Add Transaction - Finance Tracker{% endblock %}
+{% block page_title %}Record Transaction{% endblock %}
+
+{% block content %}
+<div class="transaction-form-container">
+    <div class="card add-transaction-card">
+        
+        <h3 class="form-header">
+            <a href="{% url 'expenses' %}" class="btn btn-sm btn-icon-back">
+                <i class="fas fa-arrow-left"></i>
+            </a>
+            <i class="fas fa-plus-circle"></i> Add New Transaction
+        </h3>
+
+        <form method="post" class="transaction-form">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="add">
+            
+            <div class="form-row-grid">
+                
+                {# 1. TRANSACTION TYPE #}
+                <div class="form-group">
+                    <label for="transaction-type-select"><i class="fas fa-exchange-alt"></i> Type</label>
+                    <select name="type" id="transaction-type-select" required>
+                        <option value="expense" selected>Expense</option>
+                        <option value="income">Income</option>
+                    </select>
+                </div>
+                
+                {# 2. CLASSIFICATION (Dynamic Field) #}
+                <div class="form-group">
+                    <label id="classification-label"><i class="fas fa-tag"></i> Category</label>
+                    
+                    {# Expense Categories (Default: Visible) #}
+                    <select name="expense_category" id="expense-category-select" required>
+                        <option value="">Select Category</option>
+                        {% for cat in expense_categories %}
+                        <option value="{{ cat }}">{{ cat }}</option>
+                        {% endfor %}
+                    </select>
+
+                    {# Income Sources (Default: Hidden) #}
+                    <select name="income_source" id="income-source-select" style="display: none;" required disabled>
+                        <option value="">Select Source</option>
+                        {% for source in income_sources %}
+                        <option value="{{ source }}">{{ source }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                {# 3. AMOUNT #}
+                <div class="form-group">
+                    <label for="amount-input"><i class="fas fa-dollar-sign"></i> Amount</label>
+                    <input type="number" name="amount" id="amount-input" step="0.01" min="0.01" required placeholder="0.00">
+                </div>
+                
+                {# 4. DESCRIPTION #}
+                <div class="form-group">
+                    <label for="description-input"><i class="fas fa-comment-alt"></i> Description</label>
+                    <input type="text" name="description" id="description-input" placeholder="Vendor, Payer, or details">
+                </div>
+                
+            </div>
+            
+            <div class="form-group submit-row">
+                <button type="submit" class="btn btn-primary btn-block">
+                    <i class="fas fa-save"></i> Record Transaction
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{{ block.super }}
+<script>
+    const typeSelect = document.getElementById('transaction-type-select');
+    const expenseSelect = document.getElementById('expense-category-select');
+    const incomeSelect = document.getElementById('income-source-select');
+    const classificationLabel = document.getElementById('classification-label');
+    const descriptionInput = document.getElementById('description-input');
+
+    function toggleClassificationInput() {
+        const selectedType = typeSelect.value;
+        
+        if (selectedType === 'income') {
+            // Setup for Income Source
+            classificationLabel.innerHTML = '<i class="fas fa-tag"></i> Source';
+            descriptionInput.placeholder = 'e.g., Monthly Salary, Client name';
+            
+            incomeSelect.style.display = 'block';
+            incomeSelect.required = true;
+            incomeSelect.disabled = false;
+            incomeSelect.setAttribute('name', 'income_source'); 
+
+            // Hide Expense Category
+            expenseSelect.style.display = 'none';
+            expenseSelect.required = false;
+            expenseSelect.disabled = true;
+            expenseSelect.removeAttribute('name'); 
+            
+        } else {
+            // Setup for Expense Category
+            classificationLabel.innerHTML = '<i class="fas fa-tag"></i> Category';
+            descriptionInput.placeholder = 'e.g., Starbucks, Rent payment';
+            
+            expenseSelect.style.display = 'block';
+            expenseSelect.required = true;
+            expenseSelect.disabled = false;
+            expenseSelect.setAttribute('name', 'expense_category'); 
+
+            // Hide Income Source
+            incomeSelect.style.display = 'none';
+            incomeSelect.required = false;
+            incomeSelect.disabled = true;
+            incomeSelect.removeAttribute('name');
+        }
+    }
+
+    typeSelect.addEventListener('change', toggleClassificationInput);
+    toggleClassificationInput(); // Initialize the form state
+</script>
+{% endblock %}
+
+{% block extra_css %}
+{{ block.super }}
+<style>
+    /* VARIABLES (Matching Sakuku Style) */
+    :root {
+        --primary: #3b82f6;
+        --success: #10b981;
+        --danger: #ef4444;
+        --warning: #f59e0b;
+        --gray-light: #e2e8f0;
+        --dark: #1e293b;
+        --white: #ffffff;
+        --shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+        --border-radius: 12px;
+    }
+
+    .transaction-form-container {
+        max-width: 600px;
+        margin: 30px auto;
+    }
+
+    .add-transaction-card {
+        padding: 30px;
+        border-radius: var(--border-radius);
+        box-shadow: var(--shadow);
+        background: var(--white);
+    }
+    
+    .form-header {
+        font-size: 1.5em;
+        font-weight: 700;
+        color: var(--dark);
+        margin-bottom: 25px;
+        display: flex;
+        align-items: center;
+        gap: 15px;
+    }
+    
+    .btn-icon-back {
+        width: 35px;
+        height: 35px;
+        background: var(--gray-light);
+        color: var(--dark);
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.9em;
+        margin-right: 5px;
+        text-decoration: none;
+    }
+
+    .form-row-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 20px;
+    }
+
+    /* Override base Django form styles */
+    .form-group {
+        margin-bottom: 0;
+    }
+
+    .form-group label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-weight: 600;
+        color: var(--dark);
+        margin-bottom: 8px;
+        font-size: 0.95em;
+    }
+
+    .form-group input,
+    .form-group select {
+        width: 100%;
+        padding: 10px 14px;
+        border: 1px solid var(--gray-light);
+        border-radius: 8px;
+        font-size: 1em;
+        transition: border-color 0.2s;
+        background: #fcfcfc;
+    }
+
+    .form-group input:focus,
+    .form-group select:focus {
+        border-color: var(--primary);
+        box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
+        outline: none;
+    }
+    
+    /* Submit Button Styling */
+    .submit-row {
+        grid-column: 1 / -1;
+        margin-top: 25px;
+    }
+
+    .btn-block {
+        width: 100%;
+        padding: 12px 20px;
+        font-size: 1.1em;
+        font-weight: 700;
+        border-radius: 8px;
+        background: var(--success);
+        color: var(--white);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        transition: background-color 0.2s, transform 0.2s;
+    }
+
+    .btn-block:hover {
+        background: #0d9488; /* Darker Success */
+        transform: translateY(-1px);
+    }
+    
+    /* Responsive adjustment */
+    @media (max-width: 650px) {
+        .form-row-grid {
+            grid-template-columns: 1fr;
+        }
+        .transaction-form-container {
+            margin: 15px;
+        }
+    }
+</style>
+{% endblock %}

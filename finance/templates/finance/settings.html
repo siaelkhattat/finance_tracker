@@ -1,0 +1,108 @@
+{% extends 'finance/base.html' %}
+
+{% block title %}Settings - Finance Tracker{% endblock %}
+{% block page_title %}Settings{% endblock %}
+
+{% block content %}
+<div class="settings-container">
+    <div class="card">
+        <h3><i class="fas fa-user-cog"></i> Account Settings</h3>
+        <p>Manage your account preferences, password, and personal information here.</p>
+        
+        <div class="settings-section">
+            <h4>Username</h4>
+            <p>Your current username is: <strong>{{ user.username }}</strong></p>
+            <p class="text-muted">Username cannot be changed at this time.</p>
+        </div>
+
+        <div class="settings-section">
+            <h4>Role</h4>
+            <p>Your account role is: <strong>{{ user.role }}</strong></p>
+        </div>
+
+        {# --- NEW: Functional Password Change Form --- #}
+        <form method="post" action="{% url 'settings' %}">
+            {% csrf_token %}
+            <div class="settings-section">
+                <h4>Change Password</h4>
+                
+                <div class="form-group">
+                    <label for="old_password">Old Password</label>
+                    <input type="password" name="old_password" id="old_password" class="form-control" required>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="new_password1">New Password (min. 6 characters)</label>
+                        <input type="password" name="new_password1" id="new_password1" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="new_password2">Confirm New Password</label>
+                        <input type="password" name="new_password2" id="new_password2" class="form-control" required>
+                    </div>
+                </div>
+                
+                <button type="submit" class="btn btn-primary">Update Password</button>
+            </div>
+        </form>
+        {# --- END NEW FORM --- #}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+{{ block.super }} {# Inherits dark mode styles #}
+<style>
+    .settings-container {
+        max-width: 800px;
+        margin: 0 auto;
+    }
+    .settings-section {
+        margin-top: 25px;
+        padding-top: 20px;
+        border-top: 1px solid var(--gray-light);
+    }
+    .settings-section h4 {
+        margin-bottom: 10px;
+        font-weight: 600;
+    }
+    .text-muted {
+        font-size: 0.9em;
+        color: var(--gray);
+    }
+    
+    /* Form styles */
+    .form-group {
+        margin-bottom: 15px;
+    }
+    .form-group label {
+        display: block;
+        margin-bottom: 5px;
+        font-weight: 500;
+    }
+    .form-control {
+        width: 100%;
+        padding: 10px 12px;
+        border: 1px solid var(--gray-light);
+        border-radius: 8px;
+        font-size: 15px;
+    }
+    
+    .form-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 15px;
+    }
+    
+    body.dark-mode .form-control {
+        background-color: #4b5563;
+        border-color: #555;
+        color: var(--white);
+    }
+    body.dark-mode .text-muted {
+        color: var(--gray-light);
+        opacity: 0.7;
+    }
+    
+</style>
+{% endblock %}

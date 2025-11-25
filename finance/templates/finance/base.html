@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Finance Tracker{% endblock %}</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    {# <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.min.css"> #}
+    {% load static %}
+    {% load finance_filters %}
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    
+    {% block extra_css %}
+    <style>
+        /* --- Dark Mode Theme --- */
+        
+        /* Hide the dark mode toggle by default */
+        #mode-toggle-dark {
+            display: none;
+        }
+
+        /* When in dark mode, hide the light toggle and show the dark toggle */
+        body.dark-mode #mode-toggle-light {
+            display: none;
+        }
+        body.dark-mode #mode-toggle-dark {
+            display: inline-flex; /* Use 'inline-flex' to match .icon-btn */
+        }
+
+        /* Define Dark Mode Variables */
+        body.dark-mode {
+            background: #1f2937; /* Dark background */
+            color: var(--gray-light);
+        }
+        body.dark-mode .top-nav,
+        body.dark-mode .dashboard-card,
+        body.dark-mode .summary-card-mini,
+        body.dark-mode .card {
+            background: #374151; /* Darker card */
+            color: var(--gray-light);
+            border-color: #4b5563;
+        }
+        body.dark-mode .main-content {
+            background: #1f2937;
+        }
+        body.dark-mode .card-title,
+        body.dark-mode .debt-amount,
+        body.dark-mode .balance-amount-large,
+        body.dark-mode .info-value,
+        body.dark-mode .card-value,
+        body.dark-mode .stat-value,
+        body.dark-mode .goal-name,
+        body.dark-mode .goal-amount,
+        body.dark-mode .expense-title,
+        body.dark-mode .news-title-summary,
+        body.dark-mode h3 {
+            color: var(--white);
+        }
+        body.dark-mode .debt-label,
+        body.dark-mode .info-label,
+        body.dark-mode .summary-card-mini h4,
+        body.dark-mode .stat-label,
+        body.dark-mode .expense-date,
+        body.dark-mode .news-snippet,
+        body.dark-mode .nav-link {
+            color: var(--gray-light);
+            opacity: 0.8;
+        }
+        body.dark-mode .nav-link.active {
+            background: rgba(96, 165, 250, 0.2); /* Lighter blue for dark mode */
+            color: var(--primary-light);
+        }
+        body.dark-mode .icon-btn {
+            color: var(--gray-light);
+        }
+        body.dark-mode .icon-btn:hover,
+        body.dark-mode .nav-link:hover {
+            background: #4b5563;
+            color: var(--white);
+        }
+        body.dark-mode .user-avatar {
+            background: #4b5563;
+            color: var(--primary-light);
+        }
+        body.dark-mode .chart-select {
+            background: #374151;
+            color: var(--white);
+            border-color: #4b5563;
+        }
+        body.dark-mode .goal-progress-bar {
+            background: #4b5563;
+        }
+        body.dark-mode .expense-item {
+            background: #1f2937;
+            border: 1px solid #4b5563;
+        }
+    </style>
+    {% endblock %}
+</head>
+<body>
+    {% if user and user.username %}
+    <div class="app-container">
+        <!-- Top Navigation Bar -->
+        <header class="top-nav">
+            <div class="nav-left">
+                <div class="logo">
+                    <i class="fas fa-bolt"></i>
+                    <span>Sakuku</span>
+                </div>
+                <nav class="main-nav">
+                    <a href="{% url 'dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+                        <i class="fas fa-th"></i> Overview
+                    </a>
+                    <a href="{% url 'expenses' %}" class="nav-link {% if request.resolver_match.url_name == 'expenses' or request.resolver_match.url_name == 'add_transaction_page' %}active{% endif %}">
+                        <i class="fas fa-exchange-alt"></i> Expenses
+                    </a>
+                    <a href="{% url 'news' %}" class="nav-link {% if request.resolver_match.url_name == 'news' %}active{% endif %}">
+                        <i class="fas fa-newspaper"></i> News
+                    </a>
+                    <a href="{% url 'goals' %}" class="nav-link {% if request.resolver_match.url_name == 'goals' or request.resolver_match.url_name == 'create_goal_page' %}active{% endif %}">
+                        <i class="fas fa-bullseye"></i> Goal Tracking
+                    </a>
+                    <a href="{% url 'debts' %}" class="nav-link {% if request.resolver_match.url_name == 'debts' or request.resolver_match.url_name == 'add_debt_page' %}active{% endif %}">
+                        <i class="fas fa-handshake-alt"></i> Debts
+                    </a>
+                </nav>
+            </div>
+            <div class="nav-right">
+                
+                {# 1. Mode Toggle Buttons #}
+                <button class="icon-btn" id="mode-toggle-light" title="Switch to Dark Mode">
+                    <i class="fas fa-sun"></i>
+                </button>
+                <button class="icon-btn" id="mode-toggle-dark" title="Switch to Light Mode">
+                    <i class="fas fa-moon"></i>
+                </button>
+                
+                {# 2. Settings Button (Now functional) #}
+                <a href="{% url 'settings' %}" class="icon-btn {% if request.resolver_match.url_name == 'settings' %}active{% endif %}" title="Settings">
+                    <i class="fas fa-cog"></i>
+                </a>
+                
+                {# 3. Account Button (Logs out - Correct Icon) #}
+                <a href="{% url 'logout' %}" class="user-avatar" title="Logout ({{ user.username }})">
+                    <i class="fas fa-user"></i>
+                </a>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="content-wrapper">
+                {% if messages %}
+                    <div class="messages">
+                        {% for message in messages %}
+                            <div class="alert alert-{{ message.tags }}">
+                                {{ message }}
+                                <button class="close-btn" onclick="this.parentElement.remove()">&times;</button>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+
+                {% block content %}{% endblock %}
+            </div>
+        </main>
+    </div>
+    {% else %}
+        {% block auth_content %}{% endblock %}
+    {% endif %}
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="{% static 'js/main.js' %}"></script>
+    
+    {% block extra_js %}
+    <script>
+        // --- Dark Mode Toggle Logic ---
+        document.addEventListener('DOMContentLoaded', () => {
+            const lightBtn = document.getElementById('mode-toggle-light');
+            const darkBtn = document.getElementById('mode-toggle-dark');
+            
+            const setTheme = (theme) => {
+                localStorage.setItem('theme', theme);
+                if (theme === 'dark') {
+                    document.body.classList.add('dark-mode');
+                } else {
+                    document.body.classList.remove('dark-mode');
+                }
+            };
+
+            if (lightBtn) {
+                lightBtn.addEventListener('click', () => setTheme('dark'));
+            }
+            if (darkBtn) {
+                darkBtn.addEventListener('click', () => setTheme('light'));
+            }
+
+            // Load saved theme from localStorage or check OS preference
+            let savedTheme = localStorage.getItem('theme');
+            if (!savedTheme) {
+                savedTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+            }
+            setTheme(savedTheme);
+        });
+    </script>
+    {% endblock %}
+</body>
+</html>

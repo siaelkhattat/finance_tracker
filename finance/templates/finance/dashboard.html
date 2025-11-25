@@ -1,0 +1,342 @@
+{% extends 'finance/base.html' %}
+{% load finance_filters %}
+
+{% block title %}Dashboard - Finance Tracker{% endblock %}
+
+{% block content %}
+<div class="sakuku-dashboard">
+    
+    {# 2. LEFT COLUMN (Cleaned) #}
+    <div class="dashboard-left">
+        <div class="dashboard-card debt-card">
+            <div class="card-header-row">
+                <h3 class="card-title"><i class="fas fa-handshake-alt"></i> Debt</h3>
+                <a href="{% url 'debts' %}" class="view-all-link">View all</a>
+            </div>
+            <div class="debt-section">
+                <div class="debt-item">
+                    <span class="debt-label">i owe</span>
+                    <div class="debt-amount-row">
+                        <span class="debt-amount">${{ total_owed|floatformat:0 }}</span>
+                        
+                        {% if debt_owed_change_abs > 0.001 %} 
+                        <span class="debt-change {% if debt_owed_change >= 0 %}negative{% else %}positive{% endif %}">
+                            <i class="fas fa-arrow-{% if debt_owed_change >= 0 %}up{% else %}down{% endif %}"></i> {{ debt_owed_change_abs|floatformat:2 }}%
+                        </span>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="debt-item">
+                    <span class="debt-label">owed</span>
+                    <div class="debt-amount-row">
+                        <span class="debt-amount">${{ total_owed_to_me|floatformat:0 }}</span>
+                        
+                        {% if debt_owed_to_me_change_abs > 0.001 %}
+                        <span class="debt-change {% if debt_owed_to_me_change >= 0 %}positive{% else %}negative{% endif %}">
+                            <i class="fas fa-arrow-{% if debt_owed_to_me_change >= 0 %}up{% else %}down{% endif %}"></i> {{ debt_owed_to_me_change_abs|floatformat:2 }}%
+                        </span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {# NEWS CARD #}
+        <div class="dashboard-card news-summary-card">
+            <div class="card-header-row">
+                <h3 class="card-title"><i class="fas fa-bullhorn"></i> Financial News</h3>
+                <a href="{% url 'news' %}" class="view-all-link">View all</a>
+            </div>
+            <div id="dashboard-news-content" class="news-summary-content">
+                <p class="news-placeholder">Loading latest headline...</p>
+            </div>
+        </div>
+        {# END NEWS CARD #}
+    </div>
+
+    {# 3. MIDDLE COLUMN (Cash Flow) #}
+    <div class="dashboard-middle">
+        <div class="summary-cards-row">
+            <div class="summary-card-mini balance-mini">
+                <div class="card-accent blue"></div>
+                <h4>My Balance</h4>
+                <p class="card-value">${{ balance|floatformat:0 }}</p>
+            </div>
+            <div class="summary-card-mini income-mini">
+                <div class="card-accent green"></div>
+                <h4>Income</h4>
+                <p class="card-value">${{ income|floatformat:0 }}</p>
+             
+            </div>
+            <div class="summary-card-mini savings-mini">
+                <div class="card-accent yellow"></div>
+                <h4>Savings</h4>
+                <p class="card-value">${{ savings|floatformat:0 }}</p>
+          
+            </div>
+            <div class="summary-card-mini expense-mini">
+                <div class="card-accent orange"></div>
+                <h4>Expense</h4>
+                <p class="card-value">${{ expenses|floatformat:0 }}</p>
+            </div>
+        </div>
+
+        <div class="dashboard-card chart-card">
+            <div class="chart-header">
+                <h3 class="card-title"><i class="fas fa-chart-area"></i> Cash Balance Over Time</h3>
+                <div class="chart-controls">
+                    <select class="chart-select">
+                        <option>Monthly View</option>
+                    </select>
+                    <select class="chart-select">
+                        <option>6 Month</option>
+                    </select>
+                </div>
+            </div>
+            {% if income > 0 or expenses > 0 %}
+                <div class="chart-container">
+                    <canvas id="moneyFlowChart"></canvas>
+                </div>
+            {% else %}
+                <div class="empty-state">
+                    <p>No transactions yet. <a href="{% url 'add_transaction_page' %}">Add your first transaction</a></p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    {# 4. RIGHT COLUMN (Goals & Expenses) #}
+    <div class="dashboard-right">
+        <div class="dashboard-card savings-card">
+            <div class="card-header-row">
+                <h3 class="card-title">My Savings</h3>
+                <a href="{% url 'goals' %}" class="view-all-link">View all</a>
+            </div>
+            {% if goals %}
+                <div class="savings-goals-list">
+                    {% for goal in goals|slice:":5" %}
+                    <div class="savings-goal-item">
+                        <div class="goal-info">
+                            <span class="goal-name">{{ goal.goalName }}</span>
+                            <span class="goal-amount">${{ goal.currentAmount|floatformat:0 }}</span>
+                        </div>
+                        
+                        {# --- REPLACED Progress Bar with Percentage Text --- #}
+                        {# --- FIX: Added new conditional classes for color --- #}
+                        <div class="goal-percentage-text 
+                            {% if goal.progress_percent >= 100 %}
+                                complete
+                            {% elif goal.progress_percent > 0 %}
+                                in-progress
+                            {% else %}
+                                not-started
+                            {% endif %}
+                        ">
+                            <i class="fas fa-{% if goal.progress_percent >= 100 %}check-circle{% else %}flag-checkered{% endif %}"></i>
+                            {{ goal.progress_percent|floatformat:0 }}% Complete
+                        </div>
+                        
+                    </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="empty-state">
+                    <p>No savings goals yet. <a href="{% url 'create_goal_page' %}">Create one</a></p>
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="dashboard-card expenses-list-card">
+            <div class="card-header-row">
+                <h3 class="card-title">Expenses</h3>
+                <a href="{% url 'expenses' %}" class="view-all-link">View all</a>
+            </div>
+            <a href="{% url 'add_transaction_page' %}" class="add-expense-btn">
+                <i class="fas fa-plus"></i> add expense
+            </a>
+            {% if recent_expenses %}
+                <div class="expenses-list">
+                    {% for expense in recent_expenses|slice:":3" %}
+                    <div class="expense-item">
+                        <div class="expense-icon">
+                            <i class="fas fa-{% if expense.type == 'income' %}arrow-down{% else %}arrow-up{% endif %}"></i>
+                        </div>
+                        <div class="expense-details">
+                            <span class="expense-title">{{ expense.description|default:"Transaction" }}</span>
+                            <span class="expense-date">{{ expense.date|date:"M d, Y" }}</span>
+                        </div>
+                        <span class="expense-amount {% if expense.type == 'income' %}positive{% else %}negative{% endif %}">
+                            {% if expense.type == 'income' %}+{% else %}-{% endif %} ${{ expense.amount|floatformat:0 }}
+                        </span>
+                    </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="empty-state">
+                    No expenses yet. <a href="{% url 'add_transaction_page' %}">Add one</a>
+                </p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{{ block.super }} {# Inherits dark mode script from base.html #}
+
+<!-- Using reliable CDN sources for Moment.js and its Chart adapter -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.30.1/moment.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chartjs-adapter-moment/1.0.1/chartjs-adapter-moment.min.js"></script>
+<!-- ------------------------------------------------------------------- -->
+
+<script>
+    // --- MOCK NEWS DATA (Injects into dashboard-news-content) ---
+    const MOCK_NEWS_DATA = [
+        {
+            title: "Inflation Cools Slightly, Easing Pressure on Central Banks",
+            content: "Recent CPI figures show a marginal decline, prompting speculation that central banks may slow the pace of rate hikes. Technology stocks reacted positively, while commodity prices saw a slight dip.",
+            date: "Nov 09, 2025"
+        },
+        {
+            title: "Tech Giants See Record Q4 Earnings Driven by AI Investment",
+            content: "Major technology firms released stronger-than-expected fourth-quarter results, crediting strategic investments in AI infrastructure and cloud computing.",
+            date: "Nov 08, 2025"
+        }
+    ];
+
+    function loadNewsSummary() {
+        const newsContainer = document.getElementById('dashboard-news-content');
+        if (newsContainer && MOCK_NEWS_DATA.length > 0) {
+            const latest = MOCK_NEWS_DATA[0];
+            newsContainer.innerHTML = `
+                <p class="news-title-summary">${latest.title}</p>
+                <span class="news-snippet">${latest.date} &mdash; ${latest.content.substring(0, 70)}...</span>
+            `;
+        } else if (newsContainer) {
+             newsContainer.innerHTML = `<p class="news-placeholder">No recent headlines.</p>`;
+        }
+    }
+    document.addEventListener('DOMContentLoaded', loadNewsSummary);
+
+    // --- Money Flow Chart (Cash Balance Over Time) ---
+{% if income > 0 or expenses > 0 %}
+    const moneyFlowData = {{ money_flow_data|safe }};
+    const ctx = document.getElementById('moneyFlowChart');
+
+    if (ctx) {
+        let runningBalance = 0;
+        const balanceData = moneyFlowData.labels.map((_, i) => {
+            const netFlow = moneyFlowData.income[i] - moneyFlowData.expense[i];
+            runningBalance += netFlow;
+            return runningBalance;
+        });
+
+        new Chart(ctx.getContext('2d'), {
+            type: 'line',
+            data: {
+                labels: moneyFlowData.labels, 
+                datasets: [
+                    {
+                        label: 'Cash Balance',
+                        data: balanceData, 
+                        borderColor: '#3b82f6', 
+                        backgroundColor: 'rgba(59, 130, 246, 0.3)',
+                        tension: 0.3, 
+                        fill: true,
+                        pointRadius: 4,
+                        pointHoverRadius: 6
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false 
+                    }
+                },
+                scales: {
+                    x: {
+                        type: 'time',
+                        time: {
+                            unit: 'month',
+                            tooltipFormat: 'MMM YYYY', // Moment.js format
+                            displayFormats: {
+                                month: 'MMM YYYY'
+                            }
+                        },
+                        title: {
+                            display: true,
+                            text: 'Month'
+                        }
+                    },
+                    y: {
+                        beginAtZero: false, 
+                        ticks: {
+                            callback: function(value) {
+                                return '$' + (value / 1000).toFixed(1) + 'K';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+{% endif %}
+    
+</script>
+
+{# STYLES for News Card AND New Goal Percentage Text #}
+<style>
+    .news-summary-card {
+        border-left: 4px solid var(--warning); 
+        padding: 18px 24px; 
+        margin-bottom: 24px;
+    }
+    .news-summary-content {
+        min-height: 50px;
+    }
+    .news-title-summary {
+        font-weight: 600;
+        font-size: 14px;
+        color: var(--dark);
+        margin-bottom: 4px;
+        line-height: 1.4;
+        cursor: pointer;
+    }
+    .news-snippet, .news-placeholder {
+        font-size: 12px;
+        color: var(--gray);
+        display: block;
+    }
+    .news-placeholder {
+        font-style: italic;
+        padding: 5px 0;
+    }
+
+    /* --- REVISED: Styles for Goal Percentage Text --- */
+    .goal-percentage-text {
+        font-size: 13px;
+        font-weight: 600;
+        padding-top: 4px; /* Add spacing from the amount */
+    }
+    
+    .goal-percentage-text i {
+        margin-right: 4px;
+    }
+    
+    /* Color States */
+    .goal-percentage-text.not-started {
+        color: var(--danger); /* Red */
+    }
+    
+    .goal-percentage-text.in-progress {
+        color: var(--primary); /* Blue */
+    }
+
+    .goal-percentage-text.complete {
+        color: var(--success); /* Green */
+    }
+</style>
+{% endblock %}

@@ -1,0 +1,75 @@
+{% extends 'finance/base.html' %}
+
+{% block title %}Sign Up - Finance Tracker{% endblock %}
+
+{% block auth_content %}
+<div class="auth-container">
+    <div class="auth-card">
+        <div class="auth-header">
+            <i class="fas fa-wallet"></i>
+            <h1>Create Account</h1>
+            <p>Join Finance Tracker today</p>
+        </div>
+
+        <form method="post" class="auth-form">
+            {% csrf_token %}
+            
+            {% if messages %}
+            <div class="messages">
+                {% for message in messages %}
+                <div class="alert alert-{{ message.tags }}">
+                    {{ message }}
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <div class="form-group">
+                <label for="username">
+                    <i class="fas fa-user"></i> Username
+                </label>
+                <input 
+                    type="text" 
+                    id="username" 
+                    name="username" 
+                    value="{{ request.POST.username|default:'' }}"
+                    required 
+                    autofocus
+                    placeholder="Enter your username">
+            </div>
+
+            <div class="form-group">
+                <label for="password">
+                    <i class="fas fa-lock"></i> Password
+                </label>
+                <input 
+                    type="password" 
+                    id="password" 
+                    name="password" 
+                    required 
+                    minlength="6"
+                    placeholder="Minimum 6 characters">
+                <small class="form-text">Minimum 6 characters required</small>
+            </div>
+
+            <div class="form-group">
+                <label for="role">
+                    <i class="fas fa-user-tag"></i> Role
+                </label>
+                <select id="role" name="role" required>
+                    <option value="Student" {% if request.POST.role == 'Student' %}selected{% endif %}>Student</option>
+                    <option value="Employee" {% if request.POST.role == 'Employee' %}selected{% endif %}>Employee</option>
+                </select>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block">
+                <i class="fas fa-user-plus"></i> Create Account
+            </button>
+        </form>
+
+        <div class="auth-footer">
+            <p>Already have an account? <a href="{% url 'login' %}">Sign in</a></p>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,458 @@
+{% extends 'finance/base.html' %}
+{% load finance_filters %}
+
+{% block title %}Debts - Finance Tracker{% endblock %}
+{% block page_title %}Debts{% endblock %}
+
+{% block content %}
+<div class="debts-container">
+    
+    {# NET DEBT POSITION CARD (Overall Status) #}
+    <div class="net-debt-status-card {% if net_debt > 0 %}negative{% else %}positive{% endif %}">
+        <div class="net-debt-header">
+            <i class="fas fa-balance-scale"></i>
+            <h3>Net Debt Position (Pending)</h3>
+        </div>
+        <div class="net-debt-amount">
+            <span class="currency-symbol">$</span>
+            <span class="amount-value">{{ net_debt_absolute|floatformat:2 }}</span> 
+        </div>
+        <p class="net-debt-message">
+            {% if net_debt > 0 %}
+                You are currently a **Net Debtor**. You owe ${{ net_debt_absolute|floatformat:0 }} more than you are owed.
+            {% elif net_debt < 0 %}
+                You are currently a **Net Creditor**. You are owed ${{ net_debt_absolute|floatformat:0 }} more than you owe.
+            {% else %}
+                Your pending debts are perfectly balanced!
+            {% endif %}
+        </p>
+    </div>
+
+    <div class="debt-mid-section-grid">
+        
+        {# TOP RANKINGS (MongoDB Aggregation Result) #}
+        <div class="top-rankings-card card">
+            <h3><i class="fas fa-chart-bar"></i> Top Rankings</h3>
+            <div class="ranking-section">
+                <h4>Top Creditors (Biggest You Owe)</h4>
+                <ul class="ranking-list">
+                    {% for creditor in top_creditors %}
+                    <li>
+                        <span>{{ forloop.counter }}. {{ creditor.person }}</span>
+                        <span class="amount-negative">${{ creditor.amount|floatformat:0 }}</span>
+                    </li>
+                    {% empty %}
+                    <li class="empty-rank">No pending creditors.</li>
+                    {% endfor %}
+                </ul>
+            </div>
+            <div class="ranking-section">
+                <h4>Top Debtors (Biggest Owed to You)</h4>
+                <ul class="ranking-list">
+                    {% for debtor in top_debtors %}
+                    <li>
+                        <span>{{ forloop.counter }}. {{ debtor.person }}</span>
+                        <span class="amount-positive">${{ debtor.amount|floatformat:0 }}</span>
+                    </li>
+                    {% empty %}
+                    <li class="empty-rank">No pending debtors.</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+
+        {# DEADLINES (Current Priority View) #}
+        <div class="deadline-priority-card card">
+            <h3 class="section-title-deadline"><i class="fas fa-calendar-check"></i> Urgent Deadlines</h3>
+            {% if all_pending_debts_with_deadlines %}
+                <div class="deadline-cards-container">
+                    {% for debt in all_pending_debts_with_deadlines|slice:":3" %} 
+                        
+                        <div class="deadline-card 
+                            {% if debt.is_overdue %}overdue-card critical-deadline{% elif debt.days_left <= 2 %}warning-deadline{% endif %}">
+                            
+                            <div class="deadline-status-line">
+                                <span class="status-dot 
+                                    {% if debt.is_overdue %}overdue-dot{% elif debt.days_left <= 2 %}warning-dot{% else %}normal-dot{% endif %}">
+                                </span>
+                                
+                                {% if debt.is_overdue %}
+                                    <i class="fas fa-exclamation-triangle"></i> Overdue by **{{ debt.days_overdue }}** day{% if debt.days_overdue != 1 %}s{% endif %}!
+                                {% elif debt.days_left is not None %}
+                                    <i class="fas fa-clock"></i> **{{ debt.days_left }}** Day{% if debt.days_left != 1 %}s{% endif %} left
+                                {% else %}
+                                    <i class="fas fa-tag"></i> Pending
+                                {% endif %}
+                            </div>
+                            
+                            <div class="person-info">
+                                <span class="person-name">{{ debt.person }}</span>
+                                <span class="debt-summary-type">({% if debt.type == 'owe' %}Owe{% else %}Owed{% endif %})</span>
+                            </div>
+                            
+                            <div class="debt-summary-line">
+                                <span>Amount:</span>
+                                <span class="debt-amount-sm">${{ debt.amount|floatformat:0 }}</span>
+                            </div>
+                            
+                            <div class="deadline-actions">
+                                <form method="post" style="display: inline-block;">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="update_status">
+                                    <input type="hidden" name="debt_id" value="{{ debt.id }}">
+                                    <input type="hidden" name="status" value="paid">
+                                    <button type="submit" class="btn btn-sm btn-action">
+                                        <i class="fas fa-check"></i> {% if debt.type == 'owe' %}Paid{% else %}Received{% endif %}
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+                <a href="{% url 'add_debt_page' %}" class="btn btn-sm btn-primary btn-block-add">
+                    <i class="fas fa-plus"></i> Add New Debt
+                </a>
+            {% else %}
+                <p class="empty-state">No pending debts with deadlines.</p>
+                <a href="{% url 'add_debt_page' %}" class="btn btn-sm btn-primary btn-block-add">
+                    <i class="fas fa-plus"></i> Add New Debt
+                </a>
+            {% endif %}
+        </div>
+    </div>
+
+
+    {# 4. PENDING DEBT LISTS (Detailed View) #}
+    <h3 class="section-title-full-list"><i class="fas fa-list-alt"></i> Detailed Pending Lists</h3>
+
+    <div class="debts-grid">
+        <div class="card">
+            <h3><i class="fas fa-exclamation-circle"></i> Pending Debts I Owe</h3>
+            <div class="debts-list">
+                {% for debt in debts_owed %}
+                <div class="debt-item {% if debt.is_overdue %}overdue-alert{% endif %}">
+                    <div class="debt-header">
+                        <span class="debt-person"><i class="fas fa-user-tag"></i> {{ debt.person }}</span>
+                        <span class="debt-amount">${{ debt.amount|floatformat:2 }}</span>
+                    </div>
+                    {% if debt.is_overdue %}
+                    <div class="notification-banner overdue-banner">
+                        <i class="fas fa-exclamation-triangle"></i> **OVERDUE**
+                    </div>
+                    {% endif %}
+                    <div class="debt-meta">
+                        <span class="debt-date"><i class="fas fa-calendar-alt"></i> Due: **{{ debt.deadline|date:"M d, Y" }}**</span>
+                    </div>
+                    <div class="debt-actions">
+                        <form method="post" style="display: inline;">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="update_status">
+                            <input type="hidden" name="debt_id" value="{{ debt.id }}">
+                            <input type="hidden" name="status" value="paid">
+                            <button type="submit" class="btn btn-sm btn-success">Mark Paid</button>
+                        </form>
+                        <form method="post" style="display: inline;" onsubmit="return confirm('Delete this debt?');">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="delete">
+                            <input type="hidden" name="debt_id" value="{{ debt.id }}">
+                            <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                        </form>
+                    </div>
+                </div>
+                {% empty %}
+                <p class="empty-state">No pending debts to pay. Good job!</p>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="card">
+            <h3><i class="fas fa-hourglass-half"></i> Pending Debts Owed To Me</h3>
+            <div class="debts-list">
+                {% for debt in debts_owed_to_me %}
+                <div class="debt-item {% if debt.is_overdue %}overdue-alert{% endif %}">
+                    <div class="debt-header">
+                        <span class="debt-person"><i class="fas fa-user-tag"></i> {{ debt.person }}</span>
+                        <span class="debt-amount">${{ debt.amount|floatformat:2 }}</span>
+                    </div>
+                    {% if debt.is_overdue %}
+                    <div class="notification-banner overdue-banner">
+                        <i class="fas fa-exclamation-triangle"></i> **OVERDUE**
+                    </div>
+                    {% endif %}
+                    <div class="debt-meta">
+                        <span class="debt-date"><i class="fas fa-calendar-alt"></i> Due: **{{ debt.deadline|date:"M d, Y" }}**</span>
+                    </div>
+                    <div class="debt-actions">
+                        <form method="post" style="display: inline;">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="update_status">
+                            <input type="hidden" name="debt_id" value="{{ debt.id }}">
+                            <input type="hidden" name="status" value="paid">
+                            <button type="submit" class="btn btn-sm btn-success">Mark Received</button>
+                        </form>
+                        <form method="post" style="display: inline;" onsubmit="return confirm('Delete this debt?');">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="delete">
+                            <input type="hidden" name="debt_id" value="{{ debt.id }}">
+                            <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                        </form>
+                    </div>
+                </div>
+                {% empty %}
+                <p class="empty-state">No payments are currently due to you.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_css %}
+{{ block.super }}
+<style>
+    /* VARIABLES (Essential for theme coloring) */
+    :root {
+        --dark-card: #2c2c2c;
+        --soft-gray: #444;
+        --text-white: #ffffff;
+        --border-light: #555;
+        --primary: #3b82f6;
+        --success: #10b981;
+        --danger: #ef4444;
+        --warning: #f59e0b;
+        --gray-light: #e2e8f0;
+        --dark: #1e293b;
+        --white: #ffffff;
+        --shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        --border-radius: 12px;
+    }
+
+    /* Base Containers */
+    .debts-container { max-width: 1200px; margin: 0 auto; }
+    .card { background: var(--white); border-radius: var(--border-radius); box-shadow: var(--shadow); }
+    .btn-block-add { margin-top: 15px; }
+
+    /* 1. Summary Cards (Large, Image-Based Design) */
+    .summary-cards-new-design {
+        display: flex;
+        gap: 20px;
+        margin-bottom: 30px;
+    }
+
+    .summary-card-large {
+        flex: 1;
+        background-color: var(--dark-card); 
+        color: var(--text-white);
+        padding: 25px 30px;
+        border-radius: var(--border-radius);
+        box-shadow: 0 6px 15px rgba(0, 0, 0, 0.4); 
+        position: relative;
+        transition: transform 0.2s;
+        overflow: hidden;
+    }
+
+    .summary-card-large:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+    }
+
+    .card-title-lg {
+        font-size: 1.1em;
+        opacity: 0.7;
+        margin-bottom: 10px;
+        display: flex;
+        align-items: center;
+        font-weight: 500;
+        gap: 8px;
+    }
+
+    .card-content-lg {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .amount-lg {
+        font-size: 2.8em;
+        font-weight: 800;
+        margin-right: 20px;
+        color: var(--success);
+    }
+    .owe-card .amount-lg {
+        color: var(--danger);
+    }
+
+    .people-count-lg {
+        font-size: 1em;
+        opacity: 0.8;
+        white-space: nowrap;
+    }
+
+    .arrow-icon-lg {
+        color: var(--gray);
+        position: absolute;
+        top: 25px;
+        right: 30px;
+        font-size: 1.2em;
+        padding: 5px;
+    }
+
+    /* Net Debt Status Card */
+    .net-debt-status-card {
+        background: var(--dark-card);
+        color: var(--text-white);
+        padding: 30px;
+        border-radius: 15px;
+        margin-bottom: 30px;
+        box-shadow: 0 8px 15px rgba(0, 0, 0, 0.3);
+        border-left: 5px solid;
+    }
+    .net-debt-status-card.negative { border-color: var(--danger); }
+    .net-debt-status-card.positive { border-color: var(--success); }
+
+    .net-debt-header {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-size: 1.2em;
+        margin-bottom: 10px;
+    }
+    .net-debt-amount {
+        font-size: 3em;
+        font-weight: 800;
+        margin-bottom: 10px;
+    }
+    .net-debt-status-card.negative .amount-value, .net-debt-status-card.negative .currency-symbol {
+        color: var(--danger);
+    }
+    .net-debt-status-card.positive .amount-value, .net-debt-status-card.positive .currency-symbol {
+        color: var(--success);
+    }
+    .net-debt-message {
+        opacity: 0.8;
+        font-size: 0.95em;
+    }
+
+    /* 2. Mid Section (Rankings + Deadlines) */
+    .debt-mid-section-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+        margin-bottom: 30px;
+    }
+
+    /* Ranking Card Styling */
+    .top-rankings-card {
+        padding: 20px;
+    }
+    .ranking-section {
+        margin-bottom: 20px;
+        padding-top: 10px;
+        border-top: 1px solid var(--gray-light);
+    }
+    .ranking-section:first-of-type { border-top: none; padding-top: 0; }
+    .ranking-section h4 { font-size: 1em; font-weight: 600; margin-bottom: 10px; color: var(--primary); }
+    .ranking-list { list-style: none; padding: 0; }
+    .ranking-list li {
+        display: flex;
+        justify-content: space-between;
+        padding: 6px 0;
+        font-size: 0.9em;
+    }
+    .ranking-list .amount-negative { color: var(--danger); font-weight: 700; }
+    .ranking-list .amount-positive { color: var(--success); font-weight: 700; }
+
+    /* Deadline Priority Card */
+    .deadline-priority-card {
+        padding: 20px;
+    }
+    .deadline-cards-container {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+    .deadline-card {
+        width: 100%;
+        background-color: var(--gray-light);
+        padding: 10px;
+        border-radius: 8px;
+        box-shadow: none;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+    }
+    .deadline-card .deadline-status-line { font-size: 0.85em; margin-bottom: 5px; }
+    .deadline-card .person-info { margin-bottom: 5px; }
+    .deadline-card .debt-summary-line { font-size: 0.9em; opacity: 1; }
+    .debt-summary-type { font-weight: 400; font-style: italic; margin-left: 5px; opacity: 0.8;}
+
+
+    /* 3. Detailed List Titles */
+    .section-title-deadline, .section-title-full-list {
+        font-size: 1.5em;
+        font-weight: 600;
+        margin-top: 30px;
+        margin-bottom: 15px;
+        color: var(--dark);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .section-title-full-list { margin-top: 20px; }
+
+    /* Debts Grid Adjustments */
+    .debts-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 20px;
+    }
+
+    .debt-item {
+        border: 1px solid var(--gray-light);
+        border-radius: var(--border-radius);
+        padding: 15px;
+        margin-bottom: 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        position: relative;
+    }
+    .debt-item.overdue-alert {
+        border-color: var(--danger);
+        background: #fef2f2;
+    }
+
+    .notification-banner {
+        padding: 8px;
+        border-radius: 6px;
+        font-size: 13px;
+        font-weight: 500;
+        margin-bottom: 10px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        background: #fee2e2;
+        color: var(--danger);
+    }
+    
+    .debt-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    
+    .debt-amount {
+        font-weight: 700;
+        font-size: 1.2em;
+        color: var(--dark);
+    }
+    
+    .debt-actions {
+        display: flex;
+        gap: 8px;
+        margin-top: 10px;
+    }
+
+</style>
+{% endblock %}

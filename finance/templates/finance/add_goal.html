@@ -1,0 +1,50 @@
+{% extends 'finance/base.html' %}
+{% load finance_filters %}
+
+{% block title %}Create New Goal - Finance Tracker{% endblock %}
+{% block page_title %}Create New Goal{% endblock %}
+
+{% block content %}
+<div class="goals-container">
+    <div class="card add-goal-card">
+        <h3><i class="fas fa-plus-circle"></i> Create New Savings Goal</h3>
+        
+        <a href="{% url 'goals' %}" class="btn btn-secondary btn-sm" style="margin-bottom: 20px;">
+            <i class="fas fa-arrow-left"></i> Back to Goal List
+        </a>
+
+        <form method="post" class="form-inline">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="add">
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Goal Name</label>
+                    <input type="text" name="goal_name" required placeholder="e.g., New Car">
+                </div>
+                
+                <div class="form-group">
+                    <label>Target Amount ($)</label>
+                    <input type="number" name="target_amount" step="0.01" min="0.01" required placeholder="1000.00">
+                </div>
+                
+                <div class="form-group">
+                    <label>Category</label>
+                    <input type="text" name="category" placeholder="Optional">
+                </div>
+                
+                <div class="form-group">
+                    <label>Deadline</label>
+                    <input type="date" name="deadline">
+                </div>
+                
+                <div class="form-group">
+                    <button type="submit" class="btn btn-primary btn-block">
+                        <i class="fas fa-plus"></i> Finalize Goal Creation
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,53 @@
+{% extends 'finance/base.html' %}
+{% load finance_filters %}
+
+{% block title %}Add New Debt - Finance Tracker{% endblock %}
+{% block page_title %}Add New Debt{% endblock %}
+
+{% block content %}
+<div class="debts-container">
+    <div class="card">
+        <h3><i class="fas fa-plus-circle"></i> New Debt Entry</h3>
+        
+        <a href="{% url 'debts' %}" class="btn btn-secondary btn-sm" style="margin-bottom: 20px;">
+            <i class="fas fa-arrow-left"></i> Back to Debt List
+        </a>
+        
+        <form method="post" class="form-inline">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="add">
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Type</label>
+                    <select name="type" required>
+                        <option value="owe">I Owe (My Deadline)</option>
+                        <option value="owed">Owed to Me (Their Deadline)</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label>Person</label>
+                    <input type="text" name="person" required placeholder="Person name">
+                </div>
+                
+                <div class="form-group">
+                    <label>Amount</label>
+                    <input type="number" name="amount" step="0.01" min="0.01" required placeholder="0.00">
+                </div>
+                
+                <div class="form-group">
+                    <label>Deadline (Repayment Date)</label>
+                    <input type="date" name="deadline"> 
+                </div>
+                
+                <div class="form-group">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-plus"></i> Add Debt
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

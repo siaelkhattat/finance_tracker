@@ -1,0 +1,311 @@
+{% extends 'finance/base.html' %}
+{% load finance_filters %}
+
+{% block title %}Expenses - Transaction List & Chart{% endblock %}
+{% block page_title %}Expenses{% endblock %}
+
+{% block content %}
+<div class="expenses-container">
+    
+    {# ACTION BAR: Link to dedicated creation form #}
+    <div class="add-action-bar" style="text-align: right; margin-bottom: 25px;">
+        <a href="{% url 'add_transaction_page' %}" class="btn btn-primary btn-lg">
+            <i class="fas fa-plus"></i> Add New Transaction
+        </a>
+    </div>
+
+    {# 1. EXPENSE TREND SUMMARY (NEW VISUAL ELEMENT) #}
+    <div class="card expense-stats-summary-card">
+        <h3><i class="fas fa-chart-line"></i> Spending Trends (Current Period)</h3>
+        <div class="stats-grid">
+            <div class="stat-item">
+                <span class="stat-label">Daily Average</span>
+                <span class="stat-value">${{ daily_expenses|floatformat:2|default:"0.00" }}</span>
+                <p class="stat-note">Today's Total</p>
+            </div>
+            <div class="stat-item">
+                <span class="stat-label">Weekly Total</span>
+                <span class="stat-value">${{ weekly_expenses|floatformat:2|default:"0.00" }}</span>
+                <p class="stat-note">Last 7 Days</p>
+            </div>
+            <div class="stat-item">
+                <span class="stat-label">Monthly Total</span>
+                <span class="stat-value">${{ monthly_expenses|floatformat:2|default:"0.00" }}</span>
+                <p class="stat-note">Current Month</p>
+            </div>
+        </div>
+    </div>
+
+    {# 2. CATEGORY BREAKDOWN (Fixed List Iteration) #}
+    <div class="card category-breakdown-card">
+        <h3><i class="fas fa-percent"></i> Expense Category Breakdown</h3>
+        <p class="summary-note">Distribution of spending across expense classifications:</p>
+
+        {% if category_breakdown_list %}
+            <ul class="breakdown-list-styled">
+                {# FIX: Loop directly over the structured item list #}
+                {% for item in category_breakdown_list %}
+                    <li class="breakdown-item">
+                        <span class="breakdown-label">{{ item.label }}</span>
+                        <span class="breakdown-value">${{ item.amount|floatformat:2 }}</span>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p class="empty-state-small">No expense data for breakdown yet.</p>
+        {% endif %}
+    </div>
+
+    {# 3. TRANSACTIONS LIST #}
+    <div class="card">
+        <h3><i class="fas fa-list-ul"></i> All Transactions (Income & Expense)</h3>
+        <div class="transactions-list">
+            {% if expenses or income_transactions %}
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Type</th>
+                            <th>Classification</th>
+                            <th>Description</th>
+                            <th>Amount</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {# Combine and sort the lists in Python for a unified display, or loop separately: #}
+
+                        {% for transaction in expenses %}
+                        <tr class="transaction-row expense-row">
+                            <td>{{ transaction.date|date:"M d, Y" }}</td>
+                            <td>
+                                <span class="badge badge-danger">Expense</span>
+                            </td>
+                            <td>{{ transaction.classification }}</td> 
+                            <td>{{ transaction.description|default:"-" }}</td>
+                            <td class="amount negative">
+                                - ${{ transaction.amount|floatformat:2 }}
+                            </td>
+                            <td>
+                                <form method="post" style="display: inline;" onsubmit="return confirm('Delete this expense?');">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="delete">
+                                    <input type="hidden" name="transaction_id" value="{{ transaction.id }}">
+                                    <button type="submit" class="btn btn-sm btn-danger delete-btn">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+
+                        {% for transaction in income_transactions %}
+                        <tr class="transaction-row income-row">
+                            <td>{{ transaction.date|date:"M d, Y" }}</td>
+                            <td>
+                                <span class="badge badge-success">Income</span>
+                            </td>
+                            <td>{{ transaction.classification }}</td> 
+                            <td>{{ transaction.description|default:"-" }}</td>
+                            <td class="amount positive">
+                                + ${{ transaction.amount|floatformat:2 }}
+                            </td>
+                            <td>
+                                <form method="post" style="display: inline;" onsubmit="return confirm('Delete this income record?');">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="delete">
+                                    <input type="hidden" name="transaction_id" value="{{ transaction.id }}">
+                                    <button type="submit" class="btn btn-sm btn-danger delete-btn">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <p class="empty-state">No transactions yet. <a href="{% url 'add_transaction_page' %}">Add your first transaction</a></p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+
+{% block extra_css %}
+{{ block.super }}
+<style>
+    /* VARIABLES (Matching Sakuku Style) */
+    :root {
+        --primary: #3b82f6;
+        --success: #10b981;
+        --danger: #ef4444;
+        --warning: #f59e0b;
+        --gray-light: #e2e8f0;
+        --dark: #1e293b;
+        --white: #ffffff;
+        --shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        --border-radius: 12px;
+    }
+
+    .expenses-container {
+        max-width: 1200px;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    .card {
+        background: var(--white);
+        border-radius: var(--border-radius);
+        padding: 24px;
+        box-shadow: var(--shadow);
+    }
+    
+    h3 {
+        font-size: 1.2em;
+        font-weight: 600;
+        color: var(--dark);
+        margin-bottom: 20px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .add-action-bar {
+        text-align: right;
+    }
+
+    /* 1. Expense Stats Summary Card */
+    .expense-stats-summary-card {
+        background: #fdfdfd;
+    }
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 20px;
+        text-align: center;
+        padding-top: 10px;
+    }
+    .stat-item {
+        padding: 15px;
+        border-radius: 8px;
+        border: 1px solid var(--gray-light);
+        transition: border-color 0.3s;
+    }
+    .stat-item:hover {
+        border-color: var(--primary);
+    }
+    .stat-label {
+        font-size: 0.9em;
+        color: var(--gray);
+        display: block;
+        margin-bottom: 5px;
+    }
+    .stat-value {
+        font-size: 1.8em;
+        font-weight: 700;
+        color: var(--dark);
+        display: block;
+        margin-bottom: 5px;
+    }
+    .stat-note {
+        font-size: 0.75em;
+        color: var(--primary);
+    }
+
+    /* 2. Category Breakdown List */
+    .category-breakdown-card {
+        display: flex;
+        flex-direction: column;
+    }
+    .summary-note {
+        font-size: 0.9em;
+        color: var(--gray);
+        margin-bottom: 15px;
+    }
+    .breakdown-list-styled {
+        list-style: none;
+        padding: 0;
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px 30px;
+    }
+    .breakdown-item {
+        display: flex;
+        justify-content: space-between;
+        padding: 8px 0;
+        border-bottom: 1px dashed var(--gray-light);
+        font-size: 0.95em;
+    }
+    .breakdown-label {
+        font-weight: 500;
+        color: var(--dark);
+    }
+    .breakdown-value {
+        font-weight: 700;
+        color: var(--danger);
+    }
+
+    /* 3. Transaction Table */
+    .data-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 15px;
+    }
+    .data-table th, .data-table td {
+        padding: 12px 15px;
+        text-align: left;
+        font-size: 0.9em;
+    }
+    .data-table th {
+        background-color: var(--gray-light);
+        color: var(--dark);
+        font-weight: 600;
+        border-bottom: 2px solid var(--gray);
+    }
+    .data-table tr {
+        border-bottom: 1px solid var(--gray-light);
+    }
+    .data-table tr:hover {
+        background-color: #fafafa;
+    }
+    .badge {
+        padding: 4px 8px;
+        border-radius: 4px;
+        font-size: 0.75em;
+        font-weight: 600;
+        text-transform: uppercase;
+        display: inline-block;
+    }
+    .badge-danger {
+        background-color: #fee2e2;
+        color: var(--danger);
+    }
+    .badge-success {
+        background-color: #d1fae5;
+        color: var(--success);
+    }
+    .amount {
+        font-weight: 700;
+    }
+    .amount.negative {
+        color: var(--danger);
+    }
+    .amount.positive {
+        color: var(--success);
+    }
+    .delete-btn {
+        background: transparent;
+        border: none;
+        color: var(--gray);
+        transition: color 0.2s;
+    }
+    .delete-btn:hover {
+        color: var(--danger);
+        background: none;
+    }
+</style>
+{% endblock %}
