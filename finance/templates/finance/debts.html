@@ -52,7 +52,7 @@
                     {% for debtor in top_debtors %}
                     <li>
                         <span>{{ forloop.counter }}. {{ debtor.person }}</span>
-                        <span class="amount-positive">${{ debtor.amount|floatformat:0 }}</span>
+                        <span class="amount-positive">mad{{ debtor.amount|floatformat:0 }}</span>
                     </li>
                     {% empty %}
                     <li class="empty-rank">No pending debtors.</li>
