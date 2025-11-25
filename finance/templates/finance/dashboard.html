@@ -6,7 +6,7 @@
 {% block content %}
 <div class="sakuku-dashboard">
     
-    {# 2. LEFT COLUMN (Cleaned) #}
+    {# 2. LEFT COLUMN  #}
     <div class="dashboard-left">
         <div class="dashboard-card debt-card">
             <div class="card-header-row">
@@ -17,7 +17,7 @@
                 <div class="debt-item">
                     <span class="debt-label">i owe</span>
                     <div class="debt-amount-row">
-                        <span class="debt-amount">${{ total_owed|floatformat:0 }}</span>
+                        <span class="debt-amount">{{ total_owed|floatformat:0 }}</span>
                         
                         {% if debt_owed_change_abs > 0.001 %} 
                         <span class="debt-change {% if debt_owed_change >= 0 %}negative{% else %}positive{% endif %}">
@@ -29,7 +29,7 @@
                 <div class="debt-item">
                     <span class="debt-label">owed</span>
                     <div class="debt-amount-row">
-                        <span class="debt-amount">${{ total_owed_to_me|floatformat:0 }}</span>
+                        <span class="debt-amount">{{ total_owed_to_me|floatformat:0 }}</span>
                         
                         {% if debt_owed_to_me_change_abs > 0.001 %}
                         <span class="debt-change {% if debt_owed_to_me_change >= 0 %}positive{% else %}negative{% endif %}">
@@ -60,24 +60,24 @@
             <div class="summary-card-mini balance-mini">
                 <div class="card-accent blue"></div>
                 <h4>My Balance</h4>
-                <p class="card-value">${{ balance|floatformat:0 }}</p>
+                <p class="card-value">{{ balance|floatformat:0 }}</p>
             </div>
             <div class="summary-card-mini income-mini">
                 <div class="card-accent green"></div>
                 <h4>Income</h4>
-                <p class="card-value">${{ income|floatformat:0 }}</p>
+                <p class="card-value">{{ income|floatformat:0 }}</p>
              
             </div>
             <div class="summary-card-mini savings-mini">
                 <div class="card-accent yellow"></div>
                 <h4>Savings</h4>
-                <p class="card-value">${{ savings|floatformat:0 }}</p>
+                <p class="card-value">{{ savings|floatformat:0 }}</p>
           
             </div>
             <div class="summary-card-mini expense-mini">
                 <div class="card-accent orange"></div>
                 <h4>Expense</h4>
-                <p class="card-value">${{ expenses|floatformat:0 }}</p>
+                <p class="card-value">{{ expenses|floatformat:0 }}</p>
             </div>
         </div>
 
@@ -118,7 +118,7 @@
                     <div class="savings-goal-item">
                         <div class="goal-info">
                             <span class="goal-name">{{ goal.goalName }}</span>
-                            <span class="goal-amount">${{ goal.currentAmount|floatformat:0 }}</span>
+                            <span class="goal-amount">{{ goal.currentAmount|floatformat:0 }}</span>
                         </div>
                         
                         {# --- REPLACED Progress Bar with Percentage Text --- #}
@@ -166,7 +166,7 @@
                             <span class="expense-date">{{ expense.date|date:"M d, Y" }}</span>
                         </div>
                         <span class="expense-amount {% if expense.type == 'income' %}positive{% else %}negative{% endif %}">
-                            {% if expense.type == 'income' %}+{% else %}-{% endif %} ${{ expense.amount|floatformat:0 }}
+                            {% if expense.type == 'income' %}+{% else %}-{% endif %} {{ expense.amount|floatformat:0 }}
                         </span>
                     </div>
                     {% endfor %}
@@ -209,8 +209,8 @@
         if (newsContainer && MOCK_NEWS_DATA.length > 0) {
             const latest = MOCK_NEWS_DATA[0];
             newsContainer.innerHTML = `
-                <p class="news-title-summary">${latest.title}</p>
-                <span class="news-snippet">${latest.date} &mdash; ${latest.content.substring(0, 70)}...</span>
+                <p class="news-title-summary">{latest.title}</p>
+                <span class="news-snippet">{latest.date} &mdash; {latest.content.substring(0, 70)}...</span>
             `;
         } else if (newsContainer) {
              newsContainer.innerHTML = `<p class="news-placeholder">No recent headlines.</p>`;
@@ -275,7 +275,7 @@
                         beginAtZero: false, 
                         ticks: {
                             callback: function(value) {
-                                return '$' + (value / 1000).toFixed(1) + 'K';
+                                return 'dh' + (value / 1000).toFixed(1) + 'K';
                             }
                         }
                     }
