@@ -5,7 +5,8 @@ from pymongo import MongoClient
 from bson import ObjectId
 from datetime import datetime
 import bcrypt
-
+from collections import defaultdict
+import numpy as np
 # -----------------------------
 # MongoDB Connection
 # -----------------------------
@@ -291,3 +292,14 @@ def create_news(title, content, date=None):
     result = news.insert_one(article)
     article['_id'] = str(result.inserted_id)
     return article
+
+
+def get_category_summary(transactions):
+    summary = defaultdict(float)
+    for t in transactions:
+        if t['type'] == 'expense':
+            category = t.get('classification', 'Other')
+            summary[category] += float(t.get('amount', 0.0))
+    labels = list(summary.keys())
+    data = [summary[label] for label in labels]
+    return {'labels': labels, 'data': data}

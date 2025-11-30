@@ -81,28 +81,20 @@
             </div>
         </div>
 
-        <div class="dashboard-card chart-card">
-            <div class="chart-header">
-                <h3 class="card-title"><i class="fas fa-chart-area"></i> Cash Balance Over Time</h3>
-                <div class="chart-controls">
-                    <select class="chart-select">
-                        <option>Monthly View</option>
-                    </select>
-                    <select class="chart-select">
-                        <option>6 Month</option>
-                    </select>
-                </div>
-            </div>
-            {% if income > 0 or expenses > 0 %}
-                <div class="chart-container">
-                    <canvas id="moneyFlowChart"></canvas>
-                </div>
-            {% else %}
-                <div class="empty-state">
-                    <p>No transactions yet. <a href="{% url 'add_transaction_page' %}">Add your first transaction</a></p>
-                </div>
-            {% endif %}
-        </div>
+       <div class="dashboard-card chart-card">
+    <div class="chart-header">
+        <h3 class="card-title"><i class="fas fa-chart-pie"></i> Expense Categories</h3>
+    </div>
+<div class="chart-container" style="position: relative; height: 260px;">
+    <canvas id="expensePieChart"></canvas>
+
+    <div id="noPieData" style="display:none;" class="empty-state">
+        <p>No expense data yet. <a href="{% url 'add_transaction_page' %}">Add your first transaction</a></p>
+    </div>
+</div>
+
+</div>
+
     </div>
 
     {# 4. RIGHT COLUMN (Goals & Expenses) #}
@@ -188,6 +180,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.30.1/moment.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/chartjs-adapter-moment/1.0.1/chartjs-adapter-moment.min.js"></script>
 <!-- ------------------------------------------------------------------- -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
 <script>
     // --- MOCK NEWS DATA (Injects into dashboard-news-content) ---
@@ -285,6 +278,37 @@
     }
 {% endif %}
     
+     const categoryData = JSON.parse('{{ category_data|escapejs }}');
+
+    const labels = categoryData.map(item => item.label);
+    const amounts = categoryData.map(item => item.amount);
+
+    const hasData = amounts.length > 0 && amounts.reduce((a, b) => a + b, 0) > 0;
+
+    if (!hasData) {
+        document.getElementById("expensePieChart").style.display = "none";
+        document.getElementById("noPieData").style.display = "block";
+    } else {
+        const ctx = document.getElementById('expensePieChart').getContext('2d');
+
+        new Chart(ctx, {
+            type: 'pie',
+            data: {
+                labels: labels,
+                datasets: [{
+                    data: amounts,
+                    backgroundColor: [
+                        '#FF6384', '#36A2EB', '#FFCE56',
+                        '#4BC0C0', '#9966FF', '#FF9F40'
+                    ]
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+            }
+        });
+    }
 </script>
 
 {# STYLES for News Card AND New Goal Percentage Text #}

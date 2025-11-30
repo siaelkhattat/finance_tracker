@@ -10,19 +10,22 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_http_methods
 from django.http import JsonResponse, HttpResponseForbidden
-from finance.db import (
+from finance.db import (get_category_summary,
     create_user, authenticate_user, get_user_by_id,
     create_transaction, get_user_transactions, delete_transaction,
     create_debt, get_user_debts, update_debt_status, delete_debt,
     create_goal, get_user_goals, update_goal_progress, delete_goal,
     get_news, create_news, update_user_balance, get_user_by_username,
     get_advanced_debt_stats,
-    change_user_password  # <-- Import the new function
+    change_user_password  
 )
 from datetime import datetime, timedelta
 from collections import defaultdict
 import json
-
+import io
+import base64
+import numpy as np
+import matplotlib.pyplot as plt
 # =============================
 # CONSTANTS: CLASSIFICATION LISTS
 # =============================
@@ -291,17 +294,42 @@ def dashboard_view(request):
     
     debt_owed_change_abs = abs(debt_owed_change)
     debt_owed_to_me_change_abs = abs(debt_owed_to_me_change)
-    
-    # 6. Prepare Chart and List Data
-    money_flow_data = get_monthly_summary(transactions, months=6)
-    category_data = get_category_summary(transactions, for_chart=True) # For the donut chart
 
+    money_flow_data = get_monthly_summary(transactions, months=6)
     recent_expenses = sorted(
         transactions, 
         key=lambda x: x.get('date', datetime.min), 
         reverse=True
     )[:3]
+
+    print("Transactions for chart:", transactions)
+
     
+    category_data = get_category_summary(transactions)
+    print("Category summary:", category_data)
+
+    # Ensure we extract labels and amounts safely
+    labels = category_data.get('labels', []) if isinstance(category_data, dict) else []
+    amounts = np.array(category_data.get('data', [])) if isinstance(category_data, dict) else np.array([])
+
+    if len(labels) > 0 and amounts.sum() > 0:
+        fig, ax = plt.subplots(figsize=(4, 4))
+        colors = plt.get_cmap('tab20').colors
+        ax.pie(amounts, labels=labels, autopct='%1.1f%%', startangle=90, colors=colors[:len(labels)])
+        ax.axis('equal')
+
+        buf = io.BytesIO()
+        plt.savefig(buf, format='png', bbox_inches='tight')
+        buf.seek(0)
+        pie_chart_base64 = base64.b64encode(buf.read()).decode('utf-8')
+        buf.close()
+        plt.close(fig)
+    else:
+        pie_chart_base64 = None
+
+
+                
+
     today = datetime.now()
     month_start = today.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
     week_start = today - timedelta(days=(today.weekday() + 1) % 7)
@@ -326,14 +354,12 @@ def dashboard_view(request):
 
     context = {
         'user': user,
-        'balance': balance, 
+        'balance': balance,
         'income': total_income,
-        'savings': total_savings, 
         'expenses': total_expenses,
+        'savings': total_savings,
         'total_owed': total_owed,
         'total_owed_to_me': total_owed_to_me,
-        
-        # Percentages
         'debt_owed_change': debt_owed_change,
         'debt_owed_to_me_change': debt_owed_to_me_change,
         'debt_owed_change_abs': debt_owed_change_abs,
@@ -342,14 +368,11 @@ def dashboard_view(request):
         'balance_expense_change': balance_expense_change,
         'income_change': income_change,
         'savings_change': savings_change,
-        
-        # Lists and Charts
         'goals': goals,
         'recent_expenses': recent_expenses,
         'money_flow_data': json.dumps(money_flow_data),
         'category_data': json.dumps(category_data),
-        
-        # Expense Summary
+        'pie_chart': pie_chart_base64,
         'daily_expenses': daily_expenses,
         'weekly_expenses': weekly_expenses,
         'monthly_expenses': monthly_expenses,

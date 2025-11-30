@@ -5,9 +5,9 @@ A comprehensive web-based finance tracking application built with Django and Mon
 ## Features
 
 ### Core Functionality
-- **Authentication & Role Selection**: Login/signup with Student or Employee role selection
+- **Authentication **: Login/signup
 - **Dashboard**: Overview of balance, income, savings, expenses, and debt summary
-- **Money Flow Visualization**: Interactive line chart showing income and expenses over time
+- **Money Flow Visualization**: Interactive line chart showing income and expenses over time 
 - **Expenses Management**: Add, edit, delete expenses with category-wise breakdown and pie chart
 - **Debt Tracking**: Track debts you owe and debts owed to you with status management
 - **Savings Goals**: Create and track savings goals with progress bars
@@ -230,11 +230,7 @@ python manage.py createsuperuser
 
 This project is open source and available for educational purposes.
 
-## Support
 
-For issues or questions, please check the code comments or refer to Django and MongoDB documentation.
-
----
 
 **Built with ❤️ using Django and MongoDB**
 
